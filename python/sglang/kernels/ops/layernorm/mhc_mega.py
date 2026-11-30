@@ -3,7 +3,7 @@
 Credit: DeepSeek's DeepGEMM project provides the fused MegaMHC kernel.
 https://github.com/deepseek-ai/DeepGEMM
 
-SAIL SM89 M890 needs a compatible vendor DeepGEMM build; the upstream SM10x kernel
+SAIL SM80+ needs a compatible vendor DeepGEMM build; the upstream SM10x kernel
 alone does not support SAIL. Unsupported inputs/APIs leave the existing path intact.
 """
 
@@ -16,7 +16,7 @@ import torch
 
 from sglang.srt.environ import envs
 from sglang.srt.layers.deep_gemm_wrapper.configurer import ENABLE_JIT_DEEPGEMM
-from sglang.srt.utils.device import get_device_name, get_device_sm, is_cuda, is_sail
+from sglang.srt.utils.device import get_device_sm, is_cuda, is_sail
 
 logger = logging.getLogger(__name__)
 _is_sail = is_sail()
@@ -60,11 +60,7 @@ def _mega_mhc_supported() -> bool:
     if not ENABLE_JIT_DEEPGEMM:
         return False
     sm = get_device_sm()
-    if _is_sail:
-        # The inspected vendor mega_mhc.hpp explicitly asserts both fields.
-        if sm != 89 or "M890" not in get_device_name():
-            return False
-    elif not (is_cuda() and 100 <= sm < 110):
+    if not (sm >= 80 if _is_sail else is_cuda() and 100 <= sm < 110):
         return False
     from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 
